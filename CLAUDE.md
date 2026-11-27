@@ -4,7 +4,7 @@ You are continuing development of **CampusCart**, an integrated campus e-busines
 
 ## 1. What this is
 
-- Owner: **Balirwa Alvin Daniel** (GitHub `balirwaalvin`), BSIT Year 3 at UCU. A ~10-day functional prototype; Day 1 was Fri 27 Nov 2026, Day 10 is Sun 6 Dec 2026, buffer to Thu 10 Dec 2026.
+- Owner: **Okello Emmanuel** (GitHub `mremma256`), BSIT Year 3 at UCU. A ~10-day functional prototype; Day 1 was Fri 27 Nov 2026, Day 10 is Sun 6 Dec 2026, buffer to Thu 10 Dec 2026.
 - It digitises peer-to-peer student trade (second-hand textbooks, electronics, hostel equipment) with four pillars:
   1. **Verified accounts:** only confirmed `@ucu.ac.ug` emails may buy or sell.
   2. **Mobile money checkout:** MTN Mobile Money and Airtel Money.
@@ -35,7 +35,7 @@ You are continuing development of **CampusCart**, an integrated campus e-busines
 - Hosting: Render free plan with Cloudflare in front for the domain (DNS, HTTPS "Full (strict)", static caching); see `docs/DEPLOY.md`. Render Blueprint (`render.yaml`): web service `campuscart` and free Postgres `campuscart-db`. `build.sh` installs, collects static, migrates, seeds and runs housekeeping. Every push to `main` redeploys once the Blueprint is connected. A custom domain must be added to `ALLOWED_HOSTS` and `CSRF_TRUSTED_ORIGINS`.
 - Git identity (the real email is private and GitHub rejects it):
   ```
-  git config user.name "Balirwa Alvin Daniel"
+  git config user.name "Okello Emmanuel"
   git config user.email "159263723+balirwaalvin@users.noreply.github.com"
   ```
 
