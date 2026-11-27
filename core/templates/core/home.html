@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}Buy and sell safely on campus{% endblock %}
+{% block content %}
+<section class="hero pb-5 pt-4 pt-lg-5">
+  <div class="container py-lg-4">
+    <div class="row align-items-center g-4">
+      <div class="col-lg-7">
+        <span class="badge rounded-pill text-bg-warning mb-3">For Uganda Christian University students</span>
+        <h1 class="display-5 mb-3">Buy and sell on campus, without the scams.</h1>
+        <p class="lead mb-4">Textbooks, laptops and hostel equipment from verified UCU students. Pay with MTN Mobile Money or Airtel Money, and your money stays in escrow until you've seen the item.</p>
+        <div class="d-flex flex-wrap gap-2">
+          {% if user.is_authenticated %}
+            <a class="btn btn-amber btn-lg" href="{% url 'catalog:list' %}">Browse listings</a>
+          {% else %}
+            <a class="btn btn-amber btn-lg" href="{% url 'accounts:signup' %}">Join with your UCU email</a>
+            <a class="btn btn-outline-light btn-lg" href="{% url 'login' %}">Sign in</a>
+          {% endif %}
+          <a class="btn btn-link text-white" href="{% url 'how_it_works' %}">How escrow works <i class="bi bi-arrow-right"></i></a>
+        </div>
+      </div>
+      <div class="col-lg-5">
+        <div class="cc-card p-4 text-body">
+          <h2 class="h6 text-uppercase text-muted mb-3">How a purchase works</h2>
+          <ol class="list-unstyled mb-0 d-grid gap-3">
+            <li class="d-flex gap-3 align-items-center"><span class="icon-badge sm"><i class="bi bi-search"></i></span><span>Find an item from a verified student</span></li>
+            <li class="d-flex gap-3 align-items-center"><span class="icon-badge sm"><i class="bi bi-phone"></i></span><span>Pay by MTN MoMo or Airtel Money</span></li>
+            <li class="d-flex gap-3 align-items-center"><span class="icon-badge sm amber"><i class="bi bi-lock"></i></span><span>We hold the money in escrow</span></li>
+            <li class="d-flex gap-3 align-items-center"><span class="icon-badge sm"><i class="bi bi-geo-alt"></i></span><span>Meet at a campus safe zone and inspect it</span></li>
+            <li class="d-flex gap-3 align-items-center"><span class="icon-badge sm"><i class="bi bi-cash-coin"></i></span><span>Approve it, and the seller is paid</span></li>
+          </ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="container my-5">
+  <div class="row g-4">
+    <div class="col-md-6 col-lg-3"><div class="cc-card-mint p-4 h-100"><span class="pillar-icon mb-3"><i class="bi bi-patch-check"></i></span><h3 class="h5">Verified students</h3><p class="mb-0 text-muted">Every account is confirmed through a @ucu.ac.ug email address.</p></div></div>
+    <div class="col-md-6 col-lg-3"><div class="cc-card-mint p-4 h-100"><span class="pillar-icon mb-3"><i class="bi bi-phone"></i></span><h3 class="h5">Mobile money checkout</h3><p class="mb-0 text-muted">Pay with MTN Mobile Money or Airtel Money. No cash changes hands.</p></div></div>
+    <div class="col-md-6 col-lg-3"><div class="cc-card-mint p-4 h-100"><span class="pillar-icon mb-3"><i class="bi bi-shield-lock"></i></span><h3 class="h5">Escrow protection</h3><p class="mb-0 text-muted">The seller is paid only after you inspect and approve the item.</p></div></div>
+    <div class="col-md-6 col-lg-3"><div class="cc-card-mint p-4 h-100"><span class="pillar-icon mb-3"><i class="bi bi-graph-up-arrow"></i></span><h3 class="h5">Tools for sellers</h3><p class="mb-0 text-muted">Track stock, orders and daily sales, and get paid automatically.</p></div></div>
+  </div>
+</section>
+
+{% if categories %}
+<section class="container my-5">
+  <h2 class="h4 mb-3">Shop by category</h2>
+  <div class="d-flex flex-wrap gap-2">
+    {% for category in categories %}
+      <a class="btn btn-outline-primary rounded-pill" href="{{ category.get_absolute_url }}"><i class="bi bi-{{ category.icon }} me-1"></i>{{ category.name }}</a>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<section class="container my-5" id="latest">
+  <div class="d-flex justify-content-between align-items-end mb-3"><h2 class="h4 mb-0">Latest listings</h2><a href="{% url 'catalog:list' %}">See everything <i class="bi bi-arrow-right"></i></a></div>
+  {% if latest_listings %}
+    <div class="row g-4">
+      {% for listing in latest_listings %}
+        <div class="col-sm-6 col-lg-3">{% include "catalog/_listing_card.html" %}</div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="cc-card p-4 text-muted">No listings yet. Be the first to sell something.</div>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% load money %}
+{% block title %}{{ listing.title }}{% endblock %}
+{% block content %}
+<div class="container my-4">
+  <nav aria-label="Breadcrumb" class="small mb-3">
+    <a href="{% url 'catalog:list' %}">Listings</a> › <a href="{{ listing.category.get_absolute_url }}">{{ listing.category.name }}</a>
+  </nav>
+  <div class="row g-4">
+    <div class="col-lg-7">
+      <div class="cc-card overflow-hidden">
+        {% with photos=listing.photos.all %}{% if photos %}
+          <div id="gallery" class="carousel slide" data-bs-ride="false">
+            <div class="carousel-inner">
+              {% for photo in photos %}
+              <div class="carousel-item {% if forloop.first %}active{% endif %}">
+                <img src="{{ photo.image.url }}" alt="{{ listing.title }}, photo {{ forloop.counter }} of {{ photos|length }}" class="d-block w-100 gallery-main" {% if not forloop.first %}loading="lazy"{% endif %}>
+              </div>
+              {% endfor %}
+            </div>
+            {% if photos|length > 1 %}
+            <button class="carousel-control-prev" type="button" data-bs-target="#gallery" data-bs-slide="prev"><span class="carousel-control-prev-icon" aria-hidden="true"></span><span class="visually-hidden">Previous photo</span></button>
+            <button class="carousel-control-next" type="button" data-bs-target="#gallery" data-bs-slide="next"><span class="carousel-control-next-icon" aria-hidden="true"></span><span class="visually-hidden">Next photo</span></button>
+            {% endif %}
+          </div>
+          {% if photos|length > 1 %}
+          <div class="d-flex gap-2 p-2 gallery-thumbs">
+            {% for photo in photos %}
+              <button type="button" data-bs-target="#gallery" data-bs-slide-to="{{ forloop.counter0 }}" class="{% if forloop.first %}active{% endif %}" aria-label="Show photo {{ forloop.counter }}" {% if forloop.first %}aria-current="true"{% endif %}>
+                <img src="{{ photo.image.url }}" alt="" loading="lazy">
+              </button>
+            {% endfor %}
+          </div>
+          {% endif %}
+        {% else %}
+          <div class="listing-thumb-placeholder" style="font-size:6rem;border-radius:0" aria-hidden="true"><i class="bi bi-{{ listing.category.icon }}"></i></div>
+        {% endif %}{% endwith %}
+      </div>
+      <div class="cc-card p-4 mt-4 d-none d-lg-block">
+        <h2 class="h5">Description</h2>
+        <p class="mb-0" style="white-space: pre-line">{{ listing.description }}</p>
+      </div>
+    </div>
+    <div class="col-lg-5">
+      <div class="cc-card p-4">
+        <span class="badge badge-condition mb-2">{{ listing.get_condition_display }}</span>
+        <h1 class="h3">{{ listing.title }}</h1>
+        <div class="display-6 price mb-2">{{ listing.price|ugx }}</div>
+        <p class="text-muted small mb-3">{{ listing.stock_label }} · listed {{ listing.created_at|timesince }} ago</p>
+
+        {% if is_owner %}
+          <div class="alert alert-info small mb-3">This is your listing{% if not listing.is_available %}, and buyers can't see it right now ({{ listing.stock_label|lower }}){% endif %}.</div>
+          <a class="btn btn-outline-primary w-100" href="{% url 'catalog:edit' listing.pk %}"><i class="bi bi-pencil me-1"></i>Edit listing</a>
+        {% elif listing.is_available %}
+          {% if user.is_authenticated %}
+          <form method="post" action="{% url 'orders:place' listing.pk %}" class="buy-form">{% csrf_token %}
+            {% if order_form.quantity.is_hidden %}{{ order_form.quantity }}{% else %}
+            <div class="mb-2">
+              <label class="form-label small mb-1" for="{{ order_form.quantity.id_for_label }}">Quantity</label>
+              <input type="number" name="quantity" id="{{ order_form.quantity.id_for_label }}" value="1" min="1" max="{{ listing.quantity }}" class="form-control">
+            </div>{% endif %}
+            <div class="mb-2">
+              <label class="form-label small mb-1" for="{{ order_form.safe_zone.id_for_label }}">Meet at (campus safe zone)</label>
+              {{ order_form.safe_zone }}
+            </div>
+            <div class="mb-3">
+              <label class="form-label small mb-1" for="{{ order_form.note.id_for_label }}">Note for the seller (optional)</label>
+              {{ order_form.note }}
+            </div>
+            <button class="btn btn-amber btn-lg w-100"><i class="bi bi-bag-check me-1"></i>Buy now</button>
+          </form>
+          {% else %}
+            <a class="btn btn-amber btn-lg w-100" href="{% url 'login' %}?next={{ request.path }}">Sign in to buy</a>
+            <p class="small text-muted mt-2 mb-0">New here? <a href="{% url 'accounts:signup' %}">Join with your UCU email</a>.</p>
+          {% endif %}
+        {% else %}
+          <div class="alert alert-warning mb-0">This item is not available at the moment.</div>
+        {% endif %}
+
+        <hr>
+        <div class="d-flex gap-3 align-items-center">
+          <span class="icon-badge sm"><i class="bi bi-shield-lock"></i></span>
+          <p class="small mb-0">Your money is held in <strong>escrow</strong> until you inspect and approve the item at a campus safe zone.</p>
+        </div>
+      </div>
+      <div class="cc-card-mint p-4 mt-4">
+        <div class="d-flex align-items-center gap-3">
+          <span class="avatar" style="width:46px;height:46px">{{ listing.seller.first_name|first|upper }}{{ listing.seller.last_name|first|upper }}</span>
+          <div>
+            <div class="fw-semibold">{{ listing.seller.display_shop_name }}</div>
+            <div class="small text-muted"><i class="bi bi-patch-check text-teal me-1"></i>Verified UCU student</div>
+            <div class="small">{% if seller_reviews %}<span class="stars"><i class="bi bi-star-fill"></i></span> {{ seller_rating }} from {{ seller_reviews }} review{{ seller_reviews|pluralize }}{% else %}<span class="text-muted">No reviews yet</span>{% endif %}</div>
+          </div>
+        </div>
+        {% if listing.seller.shop_description %}<p class="small mt-3 mb-0">{{ listing.seller.shop_description }}</p>{% endif %}
+      </div>
+      {# On phones the description comes after the price and buy button. #}
+      <div class="cc-card p-4 mt-4 d-lg-none">
+        <h2 class="h5">Description</h2>
+        <p class="mb-0" style="white-space: pre-line">{{ listing.description }}</p>
+      </div>
+    </div>
+  </div>
+
+  {% if more_from_seller %}
+  <h2 class="h5 mt-5 mb-3">More from {{ listing.seller.display_shop_name }}</h2>
+  <div class="row g-4">
+    {% for listing in more_from_seller %}<div class="col-sm-6 col-lg-3">{% include "catalog/_listing_card.html" %}</div>{% endfor %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+  // Keep the thumbnail strip in step with the gallery.
+  (function () {
+    const gallery = document.getElementById("gallery");
+    if (!gallery) return;
+    const thumbs = document.querySelectorAll(".gallery-thumbs button");
+    gallery.addEventListener("slid.bs.carousel", (event) => {
+      thumbs.forEach((thumb, i) => {
+        thumb.classList.toggle("active", i === event.to);
+        if (i === event.to) thumb.setAttribute("aria-current", "true"); else thumb.removeAttribute("aria-current");
+      });
+    });
+  })();
+</script>
+{% endblock %}

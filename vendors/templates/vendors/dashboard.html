@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% load money %}
+{% block title %}Shop dashboard{% endblock %}
+{% block content %}
+<div class="container my-4">
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-4">
+    <div>
+      <h1 class="h3 mb-0">{{ user.display_shop_name }}</h1>
+      <p class="text-muted mb-0">Your shop at a glance</p>
+    </div>
+    <div class="d-flex gap-2">
+      <a class="btn btn-outline-primary" href="{% url 'vendors:reconciliation' %}"><i class="bi bi-receipt me-1"></i>Sales reconciliation</a>
+      <a class="btn btn-amber" href="{% url 'catalog:create' %}"><i class="bi bi-plus-lg me-1"></i>New listing</a>
+    </div>
+  </div>
+
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3"><div class="cc-card p-3 h-100 stat-tile"><div class="stat-label"><i class="bi bi-box-seam me-1"></i>Items in stock</div><div class="stat-value">{{ stats.items_in_stock }}</div><div class="small text-muted">{{ stats.live_listings }} live listing{{ stats.live_listings|pluralize }}{% if stats.sold_out %} · {{ stats.sold_out }} sold out{% endif %}</div></div></div>
+    <div class="col-6 col-lg-3"><a href="{% url 'orders:sales' %}" class="cc-card p-3 h-100 stat-tile d-block text-decoration-none text-body"><div class="stat-label"><i class="bi bi-inbox me-1"></i>Needs action</div><div class="stat-value {% if stats.needs_action %}text-warning-emphasis{% endif %}">{{ stats.needs_action }}</div><div class="small text-muted">{{ stats.in_handover }} waiting for hand-over{% if stats.disputed %} · {{ stats.disputed }} disputed{% endif %}</div></a></div>
+    <div class="col-6 col-lg-3"><div class="cc-card p-3 h-100 stat-tile"><div class="stat-label"><i class="bi bi-cash-coin me-1"></i>Sales this week</div><div class="stat-value">{{ stats.sales_week|ugx }}</div><div class="small text-muted">{{ stats.orders_week }} order{{ stats.orders_week|pluralize }} paid out</div></div></div>
+    <div class="col-6 col-lg-3"><div class="cc-card p-3 h-100 stat-tile"><div class="stat-label"><i class="bi bi-lock me-1"></i>In escrow</div><div class="stat-value">{{ stats.in_escrow|ugx }}</div><div class="small text-muted">Released when buyers approve</div></div></div>
+  </div>
+
+  <div class="row g-4">
+    <div class="col-lg-8">
+      <div class="cc-card p-4 mb-4">
+        <div class="d-flex justify-content-between align-items-baseline mb-2">
+          <h2 class="h5 mb-0">Daily sales, last 14 days</h2>
+          <span class="small text-muted">Paid out: {{ stats.paid_out_total|ugx }} in total</span>
+        </div>
+        <div style="height: 260px"><canvas id="salesChart" aria-label="Bar chart of daily sales in Uganda shillings for the last 14 days" role="img"></canvas></div>
+      </div>
+      <div class="cc-card p-4">
+        <div class="d-flex justify-content-between align-items-baseline mb-3">
+          <h2 class="h5 mb-0">Latest orders</h2>
+          <a href="{% url 'orders:sales' %}" class="small">All incoming orders</a>
+        </div>
+        {% if recent_orders %}
+        <ul class="list-unstyled mb-0 d-grid gap-2">
+          {% for order in recent_orders %}
+          <li class="d-flex flex-wrap align-items-center column-gap-3 row-gap-1">
+            <a class="fw-semibold text-nowrap" href="{{ order.get_absolute_url }}">{{ order.reference }}</a>
+            <span class="flex-grow-1 text-truncate" style="min-width: 0; flex-basis: 10rem">{{ order.title }}</span>
+            <span class="text-nowrap">{{ order.amount|ugx }}</span>
+            {% include "orders/_status_pill.html" %}
+          </li>
+          {% endfor %}
+        </ul>
+        {% else %}<p class="text-muted mb-0">No orders yet.</p>{% endif %}
+      </div>
+    </div>
+    <div class="col-lg-4">
+      <div class="cc-card p-4 mb-4">
+        <h2 class="h5 mb-3">Order pipeline</h2>
+        <ul class="list-unstyled mb-0 d-grid gap-2">
+          {% for row in pipeline %}
+          <li class="d-flex justify-content-between"><span>{{ row.label }}</span><span class="fw-semibold">{{ row.count }}</span></li>
+          {% endfor %}
+        </ul>
+      </div>
+      <div class="cc-card p-4">
+        <div class="d-flex justify-content-between align-items-baseline mb-3">
+          <h2 class="h5 mb-0">Low stock</h2>
+          <a href="{% url 'catalog:my_listings' %}" class="small">Inventory</a>
+        </div>
+        {% if low_stock %}
+        <ul class="list-unstyled mb-0 d-grid gap-2">
+          {% for listing in low_stock %}
+          <li class="d-flex justify-content-between gap-2"><a class="text-truncate" href="{% url 'catalog:edit' listing.pk %}">{{ listing.title }}</a><span class="status-pill {% if listing.quantity %}status-wait{% else %}status-bad{% endif %}">{{ listing.quantity }} left</span></li>
+          {% endfor %}
+        </ul>
+        {% else %}<p class="text-muted mb-0">Everything is well stocked.</p>{% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{{ chart_labels|json_script:"chart-labels" }}
+{{ chart_values|json_script:"chart-values" }}
+{% endblock %}
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+  (function () {
+    if (!window.Chart) return;
+    const labels = JSON.parse(document.getElementById("chart-labels").textContent);
+    const values = JSON.parse(document.getElementById("chart-values").textContent);
+    new Chart(document.getElementById("salesChart"), {
+      type: "bar",
+      data: { labels, datasets: [{ label: "Sales (UGX)", data: values, backgroundColor: "#1E8C78", borderRadius: 6 }] },
+      options: {
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => "UGX " + c.parsed.y.toLocaleString("en-GB") } } },
+        scales: {
+          y: { beginAtZero: true, grid: { color: "#EEF4F1" }, ticks: { callback: (v) => v >= 1000 ? (v / 1000) + "k" : v } },
+          x: { grid: { display: false } }
+        }
+      }
+    });
+  })();
+</script>
+{% endblock %}

@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% load money %}
+{% block title %}Sales reconciliation{% endblock %}
+{% block content %}
+<div class="container my-4">
+  <p class="small text-muted mb-1"><a href="{% url 'vendors:dashboard' %}">Dashboard</a> › Reconciliation</p>
+  <div class="d-flex flex-wrap align-items-end justify-content-between gap-3 mb-3">
+    <div>
+      <h1 class="h3 mb-0">Sales reconciliation</h1>
+      <p class="text-muted mb-0">Every mobile money movement on your orders, matched to its order.</p>
+    </div>
+    <form method="get" class="d-flex flex-wrap gap-2 align-items-end">
+      <div><label class="form-label small mb-1" for="start">From</label><input type="date" id="start" name="start" value="{{ start|date:'Y-m-d' }}" class="form-control form-control-sm"></div>
+      <div><label class="form-label small mb-1" for="end">To</label><input type="date" id="end" name="end" value="{{ end|date:'Y-m-d' }}" class="form-control form-control-sm"></div>
+      <button class="btn btn-sm btn-primary">Show</button>
+      <a class="btn btn-sm btn-outline-primary" href="{% url 'vendors:reconciliation_csv' %}?start={{ start|date:'Y-m-d' }}&end={{ end|date:'Y-m-d' }}"><i class="bi bi-download me-1"></i>CSV</a>
+    </form>
+  </div>
+
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3"><div class="cc-card p-3 stat-tile"><div class="stat-label">Paid into escrow</div><div class="stat-value">{{ summary.collected|ugx }}</div></div></div>
+    <div class="col-6 col-lg-3"><div class="cc-card p-3 stat-tile"><div class="stat-label">Paid out to you</div><div class="stat-value text-teal">{{ summary.paid_out|ugx }}</div></div></div>
+    <div class="col-6 col-lg-3"><div class="cc-card p-3 stat-tile"><div class="stat-label">Refunded to buyers</div><div class="stat-value">{{ summary.refunded|ugx }}</div></div></div>
+    <div class="col-6 col-lg-3"><div class="cc-card p-3 stat-tile"><div class="stat-label">Still in escrow</div><div class="stat-value">{{ summary.difference|ugx }}</div><div class="small text-muted">{% if summary.failed %}{{ summary.failed }} failed · {% endif %}{{ summary.pending }} pending</div></div></div>
+  </div>
+
+  {% if payments %}
+  <div class="cc-card table-responsive">
+    <table class="table table-sm align-middle mb-0">
+      <thead><tr><th>Date</th><th>Order</th><th>Item</th><th>Type</th><th>Network</th><th class="text-end">Amount</th><th>Status</th><th>Reference</th></tr></thead>
+      <tbody>
+        {% for p in payments %}
+        <tr>
+          <td class="text-nowrap small">{{ p.created_at|date:"j M Y, H:i" }}</td>
+          <td><a href="{{ p.order.get_absolute_url }}">{{ p.order.reference }}</a></td>
+          <td class="small">{{ p.order.title }}</td>
+          <td class="small">{{ p.get_kind_display }}</td>
+          <td class="small text-nowrap">{{ p.network_short }}<br><span class="text-muted">{{ p.phone|phone }}</span></td>
+          <td class="text-end text-nowrap {% if p.kind == 'PAYOUT' and p.status == 'SUCCESSFUL' %}text-teal fw-semibold{% endif %}">{{ p.amount|ugx }}</td>
+          <td><span class="status-pill status-{% if p.status == 'SUCCESSFUL' %}ok{% elif p.status == 'FAILED' %}bad{% else %}wait{% endif %}">{{ p.status_label }}</span></td>
+          <td class="small text-muted">{{ p.provider_reference }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    <div class="cc-card p-5 text-center text-muted">No payments in this period.</div>
+  {% endif %}
+</div>
+{% endblock %}

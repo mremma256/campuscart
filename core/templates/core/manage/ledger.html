@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% load money %}
+{% block title %}Transaction ledger{% endblock %}
+{% block content %}
+<div class="container my-4">
+  <h1 class="h3 mb-3">Transaction ledger</h1>
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3"><div class="cc-card p-3 stat-tile"><div class="stat-label">Collected into escrow</div><div class="stat-value">{{ totals.collected|ugx }}</div></div></div>
+    <div class="col-6 col-lg-3"><div class="cc-card p-3 stat-tile"><div class="stat-label">Paid out to sellers</div><div class="stat-value">{{ totals.paid_out|ugx }}</div></div></div>
+    <div class="col-6 col-lg-3"><div class="cc-card p-3 stat-tile"><div class="stat-label">Refunded to buyers</div><div class="stat-value">{{ totals.refunded|ugx }}</div></div></div>
+    <div class="col-6 col-lg-3"><div class="cc-card p-3 stat-tile"><div class="stat-label">Held in escrow now</div><div class="stat-value text-teal">{{ totals.held|ugx }}</div></div></div>
+  </div>
+  <form method="get" class="d-flex flex-wrap gap-2 mb-3">
+    <input type="search" name="q" value="{{ q }}" class="form-control form-control-sm" style="max-width: 240px" placeholder="Order, phone or reference" aria-label="Search">
+    <select name="kind" class="form-select form-select-sm" style="max-width: 200px" aria-label="Type">
+      <option value="">All types</option>{% for v, l in kinds %}<option value="{{ v }}" {% if v == kind %}selected{% endif %}>{{ l }}</option>{% endfor %}
+    </select>
+    <select name="status" class="form-select form-select-sm" style="max-width: 200px" aria-label="Status">
+      <option value="">All statuses</option>{% for v, l in statuses %}<option value="{{ v }}" {% if v == status %}selected{% endif %}>{{ l }}</option>{% endfor %}
+    </select>
+    <button class="btn btn-sm btn-primary">Filter</button>
+  </form>
+  <div class="cc-card table-responsive">
+    <table class="table table-sm align-middle mb-0">
+      <thead><tr><th>Date</th><th>Order</th><th>Type</th><th>Network</th><th class="text-end">Amount</th><th>Status</th><th>Provider reference</th></tr></thead>
+      <tbody>
+        {% for p in payments %}
+        <tr>
+          <td class="small text-nowrap">{{ p.created_at|date:"j M Y, H:i" }}</td>
+          <td><a href="{{ p.order.get_absolute_url }}">{{ p.order.reference }}</a></td>
+          <td class="small">{{ p.get_kind_display }}</td>
+          <td class="small">{{ p.network_short }} {{ p.phone|phone }}</td>
+          <td class="text-end text-nowrap">{{ p.amount|ugx }}</td>
+          <td><span class="status-pill status-{% if p.status == 'SUCCESSFUL' %}ok{% elif p.status == 'FAILED' %}bad{% else %}wait{% endif %}">{{ p.status_label }}</span>{% if p.failure_reason %}<div class="small text-danger">{{ p.failure_reason }}</div>{% endif %}</td>
+          <td class="small text-muted">{{ p.provider_reference }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7" class="text-center text-muted p-4">No transactions match.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "_pagination.html" %}
+</div>
+{% endblock %}

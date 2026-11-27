@@ -1,0 +1,12 @@
+{% autoescape off %}Hello {{ user.first_name }},
+
+Welcome to CampusCart. Please confirm your university email address by opening this link:
+
+{{ link }}
+
+Once confirmed, you can buy and sell with other verified UCU students.
+
+If you did not create this account, you can ignore this email.
+
+CampusCart
+{% endautoescape %}

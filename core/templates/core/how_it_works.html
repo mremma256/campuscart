@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}How it works{% endblock %}
+{% block content %}
+<div class="container my-5" style="max-width: 880px">
+  <h1 class="mb-3">How CampusCart keeps your money safe</h1>
+  <p class="lead text-muted">CampusCart uses escrow. When you pay, the money does not go straight to the seller. We hold it until you have met the seller at a campus safe zone, inspected the item and approved it.</p>
+
+  <div class="d-grid gap-3 my-4">
+    <div class="cc-card p-4 d-flex gap-3"><span class="icon-badge"><i class="bi bi-1-circle"></i></span><div><h2 class="h5">You pay by mobile money</h2><p class="mb-0 text-muted">Choose MTN Mobile Money or Airtel Money at checkout and approve the payment on your phone.</p></div></div>
+    <div class="cc-card p-4 d-flex gap-3"><span class="icon-badge amber"><i class="bi bi-2-circle"></i></span><div><h2 class="h5">We hold the money in escrow</h2><p class="mb-0 text-muted">The seller can see the order is paid, but cannot withdraw the money yet.</p></div></div>
+    <div class="cc-card p-4 d-flex gap-3"><span class="icon-badge"><i class="bi bi-3-circle"></i></span><div><h2 class="h5">You meet at a campus safe zone</h2><p class="mb-0 text-muted">Hand-overs happen at busy, supervised places on campus that you choose at checkout.</p></div></div>
+    <div class="cc-card p-4 d-flex gap-3"><span class="icon-badge"><i class="bi bi-4-circle"></i></span><div><h2 class="h5">You inspect and approve</h2><p class="mb-0 text-muted">If the item is as described, approve it in CampusCart and the seller is paid straight away.</p></div></div>
+    <div class="cc-card p-4 d-flex gap-3"><span class="icon-badge coral"><i class="bi bi-5-circle"></i></span><div><h2 class="h5">Something wrong? Raise a dispute</h2><p class="mb-0 text-muted">If the item is fake or not as described, reject it. An administrator reviews the case, and you are refunded if the claim is upheld.</p></div></div>
+  </div>
+</div>
+{% endblock %}

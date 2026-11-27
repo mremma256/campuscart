@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Link not valid{% endblock %}
+{% block content %}
+<div class="container my-5">
+  <div class="cc-card p-4 p-md-5 mx-auto text-center auth-card">
+    <span class="icon-badge coral mb-3"><i class="bi bi-x-lg"></i></span>
+    <h1 class="h3">This link is not valid</h1>
+    <p>It may have expired or already been used. Sign in and ask for a new link.</p>
+    <a class="btn btn-primary" href="{% url 'accounts:profile' %}">Go to my profile</a>
+  </div>
+</div>
+{% endblock %}

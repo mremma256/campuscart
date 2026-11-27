@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Notifications{% endblock %}
+{% block content %}
+<div class="container my-4" style="max-width: 820px">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">Notifications</h1>
+    {% if unread_count %}
+    <form method="post" action="{% url 'notifications:read_all' %}">{% csrf_token %}<button class="btn btn-sm btn-outline-primary">Mark all as read</button></form>
+    {% endif %}
+  </div>
+  {% if notifications %}
+  <div class="cc-card">
+    <ul class="list-group list-group-flush rounded-4">
+      {% for n in notifications %}
+      <li class="list-group-item p-3 {% if not n.is_read %}bg-mint{% endif %}">
+        <a href="{% url 'notifications:open' n.pk %}" class="d-flex gap-3 text-decoration-none text-body">
+          <span class="icon-badge sm {% if n.is_read %}bg-secondary-subtle text-secondary{% endif %}"><i class="bi bi-bell"></i></span>
+          <span class="flex-grow-1">{% if not n.is_read %}<strong>{{ n.message }}</strong>{% else %}{{ n.message }}{% endif %}<br><span class="small text-muted">{{ n.created_at|timesince }} ago</span></span>
+        </a>
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% include "_pagination.html" %}
+  {% else %}
+  <div class="cc-card p-5 text-center text-muted">You're all caught up.</div>
+  {% endif %}
+</div>
+{% endblock %}

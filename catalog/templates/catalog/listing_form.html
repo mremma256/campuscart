@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% load crispy_forms_tags %}
+{% block title %}{% if object %}Edit listing{% else %}New listing{% endif %}{% endblock %}
+{% block extra_js %}
+<script>
+  // Preview the chosen photos and warn before submitting more than the limit.
+  (function () {
+    const input = document.getElementById("{{ form.new_photos.id_for_label }}");
+    const previews = document.getElementById("photo-previews");
+    const warning = document.getElementById("photo-limit");
+    const max = parseInt(input.dataset.max, 10);
+    function kept() {
+      const removed = document.querySelectorAll('input[name="remove_photos"]:checked').length;
+      return parseInt(input.dataset.existing, 10) - removed;
+    }
+    function update() {
+      previews.innerHTML = "";
+      const files = Array.from(input.files);
+      files.slice(0, max).forEach((file, i) => {
+        const col = document.createElement("div");
+        col.className = "col-4 col-sm-3 col-md-2";
+        const img = document.createElement("img");
+        img.className = "w-100 rounded-3";
+        img.style.aspectRatio = "4/3"; img.style.objectFit = "cover";
+        img.alt = "Selected photo " + (i + 1);
+        img.src = URL.createObjectURL(file);
+        col.appendChild(img);
+        previews.appendChild(col);
+      });
+      const room = max - kept();
+      const tooMany = files.length > room;
+      warning.textContent = tooMany ? `You can add ${Math.max(room, 0)} more photo${room === 1 ? "" : "s"} (a listing can have at most ${max}).` : "";
+      warning.classList.toggle("d-none", !tooMany);
+      input.setCustomValidity(tooMany ? warning.textContent : "");
+    }
+    input.addEventListener("change", update);
+    document.querySelectorAll('input[name="remove_photos"]').forEach((box) => box.addEventListener("change", update));
+  })();
+</script>
+{% endblock %}
+{% block content %}
+<div class="container my-4" style="max-width: 760px">
+  <div class="cc-card p-4 p-md-5">
+    <h1 class="h3 mb-3">{% if object %}Edit “{{ object.title }}”{% else %}List an item{% endif %}</h1>
+    <form method="post" enctype="multipart/form-data" novalidate>{% csrf_token %}
+      {{ form.title|as_crispy_field }}
+      <div class="row">
+        <div class="col-md-6">{{ form.category|as_crispy_field }}</div>
+        <div class="col-md-6">{{ form.condition|as_crispy_field }}</div>
+      </div>
+      <div class="row">
+        <div class="col-md-6">{{ form.price|as_crispy_field }}</div>
+        <div class="col-md-6">{{ form.quantity|as_crispy_field }}</div>
+      </div>
+      {{ form.description|as_crispy_field }}
+      {% if form.cover_photo %}
+      <fieldset class="mb-3">
+        <legend class="form-label fs-6 fw-semibold">Current photos</legend>
+        <div class="row g-2 photo-manager">
+          {% for photo in form.existing_photos %}
+          <div class="col-6 col-sm-4 col-md-3">
+            <div class="cc-card p-2 h-100">
+              <img src="{{ photo.image.url }}" alt="Photo {{ forloop.counter }}" class="w-100 rounded-3 mb-2" style="aspect-ratio:4/3;object-fit:cover">
+              <div class="form-check small"><input class="form-check-input" type="radio" name="cover_photo" value="{{ photo.pk }}" id="cover-{{ photo.pk }}" {% if form.cover_photo.value|stringformat:"s" == photo.pk|stringformat:"s" %}checked{% endif %}><label class="form-check-label" for="cover-{{ photo.pk }}">Cover</label></div>
+              <div class="form-check small"><input class="form-check-input" type="checkbox" name="remove_photos" value="{{ photo.pk }}" id="remove-{{ photo.pk }}" {% if photo.pk|stringformat:"s" in form.remove_photos.value %}checked{% endif %}><label class="form-check-label text-danger" for="remove-{{ photo.pk }}">Remove</label></div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+        {% for error in form.cover_photo.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+      </fieldset>
+      {% endif %}
+      <div class="mb-3">
+        <label class="form-label fw-semibold" for="{{ form.new_photos.id_for_label }}">{% if form.existing_photos %}Add more photos{% else %}Photos{% endif %}</label>
+        <input type="file" name="new_photos" id="{{ form.new_photos.id_for_label }}" accept="image/*" multiple class="form-control {% if form.new_photos.errors %}is-invalid{% endif %}" data-max="{{ max_photos }}" data-existing="{{ form.existing_photos|length }}">
+        {% for error in form.new_photos.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+        <div class="form-text">{{ form.new_photos.help_text }}</div>
+        <div class="text-danger small mt-1 d-none" id="photo-limit"></div>
+        <div class="row g-2 mt-1" id="photo-previews"></div>
+      </div>
+      <div class="d-flex gap-2">
+        <button class="btn btn-primary">{% if object %}Save changes{% else %}Publish listing{% endif %}</button>
+        <a class="btn btn-link" href="{% url 'catalog:my_listings' %}">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

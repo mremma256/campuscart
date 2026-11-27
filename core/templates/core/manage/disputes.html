@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% load money %}
+{% block title %}Disputes{% endblock %}
+{% block content %}
+<div class="container my-4">
+  <h1 class="h3 mb-1">Disputes</h1>
+  <p class="text-muted">Money stays in escrow until you decide. Open an order to uphold (refund the buyer) or dismiss (pay the seller).</p>
+  {% if disputes %}
+  <div class="cc-card table-responsive mb-4">
+    <table class="table align-middle mb-0">
+      <thead><tr><th>Order</th><th>Item</th><th>Buyer</th><th>Seller</th><th class="text-end">In escrow</th><th>Buyer's reason</th><th>Waiting</th></tr></thead>
+      <tbody>
+        {% for order in disputes %}
+        <tr>
+          <td><a class="fw-semibold" href="{{ order.get_absolute_url }}">{{ order.reference }}</a></td>
+          <td>{{ order.title }}</td>
+          <td>{{ order.buyer }}</td>
+          <td>{{ order.seller.display_shop_name }}</td>
+          <td class="text-end">{{ order.amount|ugx }}</td>
+          <td class="small" style="max-width: 320px">{{ order.closed_reason }}</td>
+          <td class="small text-nowrap">{{ order.updated_at|timesince }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    <div class="cc-card p-4 text-muted mb-4"><i class="bi bi-check2-circle text-teal me-1"></i>No open disputes.</div>
+  {% endif %}
+
+  <h2 class="h5">Payouts and refunds that need a retry</h2>
+  {% if stuck %}
+  <div class="cc-card table-responsive">
+    <table class="table align-middle mb-0">
+      <thead><tr><th>Order</th><th>Status</th><th>Buyer</th><th>Seller</th><th class="text-end">Amount</th></tr></thead>
+      <tbody>
+        {% for order in stuck %}
+        <tr><td><a href="{{ order.get_absolute_url }}">{{ order.reference }}</a></td><td>{% include "orders/_status_pill.html" %}</td><td>{{ order.buyer }}</td><td>{{ order.seller.display_shop_name }}</td><td class="text-end">{{ order.amount|ugx }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    <div class="cc-card p-4 text-muted">Every payout and refund has gone through.</div>
+  {% endif %}
+</div>
+{% endblock %}

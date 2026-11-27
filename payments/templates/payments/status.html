@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% load money %}
+{% block title %}Payment for {{ order.reference }}{% endblock %}
+{% block content %}
+<div class="container my-4" style="max-width: 980px">
+  <p class="small text-muted mb-1"><a href="{{ order.get_absolute_url }}">Order {{ order.reference }}</a> › Payment</p>
+  <div class="row g-4 align-items-start">
+    <div class="col-md-6">
+      <div class="cc-card p-4">
+        {% if info.stage == "done" %}
+          <span class="icon-badge mb-3"><i class="bi bi-check-lg"></i></span>
+          <h1 class="h4">{% if payment.kind == "COLLECTION" %}Payment confirmed{% else %}{{ payment.get_kind_display }} sent{% endif %}</h1>
+          <p>{% if payment.kind == "COLLECTION" %}<strong>{{ payment.amount|ugx }}</strong> is now held safely in escrow until you approve the item.{% else %}{{ payment.amount|ugx }} was sent to {{ payment.network_short }} {{ payment.phone|phone }}.{% endif %}</p>
+          <a class="btn btn-primary" href="{{ order.get_absolute_url }}">Continue to the order</a>
+          {% if payment.kind == "COLLECTION" %}<p class="small text-muted mt-2 mb-0" id="redirect-note">Taking you to your order in a few seconds…</p>{% endif %}
+        {% elif info.stage == "failed" %}
+          <span class="icon-badge coral mb-3"><i class="bi bi-x-lg"></i></span>
+          <h1 class="h4">The payment didn't go through</h1>
+          <p>{{ payment.failure_reason|default:"The payment was not approved." }} You haven't been charged.</p>
+          {% if order.status == "PLACED" and is_buyer %}<a class="btn btn-amber" href="{% url 'payments:checkout' order.reference %}">Try again</a>{% endif %}
+          <a class="btn btn-link" href="{{ order.get_absolute_url }}">Back to the order</a>
+        {% else %}
+          <h1 class="h4 mb-3">{% if info.stage == "awaiting_pin" %}Approve the payment on your phone{% else %}Processing your payment{% endif %}</h1>
+          <ol class="pay-steps list-unstyled mb-3">
+            <li class="done"><span class="dot"><i class="bi bi-check-lg"></i></span>Prompt sent to {{ payment.network_short }} {{ payment.phone|phone }}</li>
+            <li class="{% if info.stage == 'awaiting_pin' %}current{% else %}done{% endif %}"><span class="dot">{% if info.stage == 'awaiting_pin' %}2{% else %}<i class="bi bi-check-lg"></i>{% endif %}</span>
+              {% if info.stage == "awaiting_pin" %}Waiting for your PIN <span class="text-muted small">(the prompt expires in <span class="js-countdown">{{ info.seconds_left }}</span> s)</span>{% else %}PIN entered{% endif %}</li>
+            <li class="{% if info.stage == 'processing' %}current{% endif %}"><span class="dot">{% if info.stage == 'processing' %}<span class="spinner-border spinner-border-sm"></span>{% else %}3{% endif %}</span>{{ payment.network_short }} is processing the payment</li>
+            <li><span class="dot">4</span>Confirmation SMS and money held in escrow</li>
+          </ol>
+          <p class="small text-muted mb-0"><span class="spinner-grow spinner-grow-sm text-warning me-1"></span>This page updates by itself. Please don't pay twice.</p>
+        {% endif %}
+      </div>
+    </div>
+
+    {% if simulated and is_buyer %}
+    <div class="col-md-6">
+      <div class="sim-phone mx-auto {% if payment.network == 'AIRTEL' %}airtel{% else %}mtn{% endif %}">
+        <div class="sim-notch"></div>
+        <div class="sim-screen">
+          <div class="d-flex justify-content-between small opacity-75 mb-3"><span><i class="bi bi-reception-4"></i> {{ payment.network_short }}</span><span>{% now "H:i" %}</span></div>
+
+          {% if info.stage == "awaiting_pin" %}
+          <div class="sim-prompt">
+            <div class="fw-bold mb-1">{{ payment.network_short }}</div>
+            <p class="mb-2">Pay <strong>{{ payment.amount|ugx }}</strong> to CAMPUSCART ESCROW for order {{ order.reference }}?</p>
+            <form method="post" action="{% url 'payments:simulate' payment.reference %}" autocomplete="off">{% csrf_token %}
+              <label class="form-label small mb-1" for="sim-pin">Enter your PIN to confirm</label>
+              <input type="password" name="pin" id="sim-pin" inputmode="numeric" maxlength="5" class="form-control mb-2 text-center fs-5" autofocus>
+              <div class="d-flex gap-2">
+                <button name="decision" value="decline" class="btn btn-outline-light btn-sm flex-fill">Cancel</button>
+                <button name="decision" value="approve" class="btn btn-amber btn-sm flex-fill">Send</button>
+              </div>
+            </form>
+          </div>
+          <p class="small opacity-75 mt-3 mb-0">Simulation: any 4–5 digit PIN works. 0000 is a wrong PIN (3 tries). Numbers ending in 999 fail for lack of funds.</p>
+          {% elif info.stage == "processing" %}
+          <div class="sim-prompt text-center py-4">
+            <div class="spinner-border mb-3" role="status"><span class="visually-hidden">Processing</span></div>
+            <p class="mb-0">Your request is being processed. You will receive a confirmation SMS shortly.</p>
+          </div>
+          {% elif info.stage == "done" %}
+          <div class="sim-sms">
+            <div class="small fw-bold mb-1"><i class="bi bi-chat-left-text me-1"></i>{% if payment.network == "AIRTEL" %}AirtelMoney{% else %}MTN MoMo{% endif %}</div>
+            {{ payment.sms }}
+          </div>
+          {% else %}
+          <div class="sim-sms failed">
+            <div class="small fw-bold mb-1"><i class="bi bi-chat-left-text me-1"></i>{{ payment.network_short }}</div>
+            Transaction failed. {{ payment.failure_reason }}
+          </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{{ info|json_script:"payment-info" }}
+{% endblock %}
+{% block extra_js %}
+<script>
+  (function () {
+    const info = JSON.parse(document.getElementById("payment-info").textContent);
+    const statusUrl = "{{ status_url }}";
+    if (info.stage === "done") {
+      if ("{{ payment.kind }}" === "COLLECTION") setTimeout(() => { window.location = info.order_url; }, 5000);
+      return;
+    }
+    if (info.stage === "failed") return;
+    // Count down the prompt's expiry.
+    let left = info.seconds_left;
+    const countdown = document.querySelector(".js-countdown");
+    if (countdown) setInterval(() => { left = Math.max(0, left - 1); countdown.textContent = left; }, 1000);
+    // Ask the server for news, and reload when the stage changes.
+    const pinBox = document.getElementById("sim-pin");
+    setInterval(async () => {
+      if (pinBox && pinBox.value) return;  // Don't interrupt someone typing their PIN.
+      try {
+        const r = await fetch(statusUrl, { headers: { "Accept": "application/json" } });
+        if (!r.ok) return;
+        const now = await r.json();
+        if (now.stage !== info.stage) window.location.reload();
+      } catch (e) { /* Try again on the next tick. */ }
+    }, 2000);
+  })();
+</script>
+{% endblock %}

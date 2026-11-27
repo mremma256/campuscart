@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% load crispy_forms_tags %}
+{% block title %}Create your account{% endblock %}
+{% block content %}
+<div class="container my-5">
+  <div class="cc-card p-4 p-md-5 mx-auto" style="max-width: 640px">
+    <div class="d-flex align-items-center gap-3 mb-3">
+      <span class="icon-badge"><i class="bi bi-patch-check"></i></span>
+      <div>
+        <h1 class="h3 mb-0">Join CampusCart</h1>
+        <p class="text-muted mb-0">Only verified UCU students and staff can trade.</p>
+      </div>
+    </div>
+    <form method="post" novalidate>{% csrf_token %}
+      <div class="row">
+        <div class="col-sm-6">{{ form.first_name|as_crispy_field }}</div>
+        <div class="col-sm-6">{{ form.last_name|as_crispy_field }}</div>
+      </div>
+      {{ form.email|as_crispy_field }}
+      {{ form.phone|as_crispy_field }}
+      <div class="row">
+        <div class="col-sm-6">{{ form.student_number|as_crispy_field }}</div>
+        <div class="col-sm-6">{{ form.residence|as_crispy_field }}</div>
+      </div>
+      {{ form.password1|as_crispy_field }}
+      {{ form.password2|as_crispy_field }}
+      <button type="submit" class="btn btn-primary w-100 mt-2">Create my account</button>
+    </form>
+    <p class="small text-muted mt-3 mb-0">Already registered? <a href="{% url 'login' %}">Sign in</a>.</p>
+  </div>
+</div>
+{% endblock %}

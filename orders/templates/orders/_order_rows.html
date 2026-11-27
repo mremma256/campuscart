@@ -1,0 +1,18 @@
+{% load money %}
+<div class="cc-card table-responsive">
+  <table class="table align-middle mb-0">
+    <thead><tr><th>Order</th><th>Item</th><th class="d-none d-md-table-cell">{{ party_label }}</th><th class="d-none d-lg-table-cell">Meet at</th><th class="text-end">Total</th><th class="d-none d-md-table-cell">Status</th></tr></thead>
+    <tbody>
+      {% for order in orders %}
+      <tr>
+        <td class="text-nowrap"><a class="fw-semibold" href="{{ order.get_absolute_url }}">{{ order.reference }}</a><div class="small text-muted">{{ order.created_at|date:"j M, H:i" }}</div></td>
+        <td>{{ order.title }}{% if order.quantity > 1 %} <span class="text-muted">× {{ order.quantity }}</span>{% endif %}<div class="d-md-none mt-1">{% include "orders/_status_pill.html" %}</div></td>
+        <td class="d-none d-md-table-cell">{% if party_label == "Seller" %}{{ order.seller.display_shop_name }}{% else %}{{ order.buyer }}{% endif %}</td>
+        <td class="small d-none d-lg-table-cell">{{ order.safe_zone }}</td>
+        <td class="text-end text-nowrap">{{ order.amount|ugx }}</td>
+        <td class="d-none d-md-table-cell">{% include "orders/_status_pill.html" %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>

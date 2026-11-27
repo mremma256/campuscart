@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% load money %}
+{% block title %}Pay for {{ order.reference }}{% endblock %}
+{% block content %}
+<div class="container my-4" style="max-width: 920px">
+  <p class="small text-muted mb-1"><a href="{{ order.get_absolute_url }}">Order {{ order.reference }}</a> › Payment</p>
+  <h1 class="h3 mb-4">Pay with mobile money</h1>
+  <div class="row g-4">
+    <div class="col-md-7">
+      <form method="post" class="cc-card p-4" novalidate>{% csrf_token %}
+        <fieldset class="mb-3">
+          <legend class="form-label fw-semibold fs-6">Pay with</legend>
+          <div class="row g-2">
+            {% for radio in form.network %}
+            <div class="col-6">
+              <label class="network-option w-100 {% if radio.data.value == 'MTN' %}mtn{% else %}airtel{% endif %}">
+                {{ radio.tag }}
+                <span class="network-name">{% if radio.data.value == "MTN" %}MTN MoMo{% else %}Airtel Money{% endif %}</span>
+              </label>
+            </div>
+            {% endfor %}
+          </div>
+          {% for error in form.network.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+        </fieldset>
+        <div class="mb-3">
+          <label class="form-label fw-semibold" for="{{ form.phone.id_for_label }}">{{ form.phone.label }}</label>
+          {{ form.phone }}
+          {% for error in form.phone.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+          <div class="form-text">You'll get a prompt on this phone to approve the payment with your PIN.</div>
+        </div>
+        <button class="btn btn-amber btn-lg w-100"><i class="bi bi-phone me-1"></i>Pay {{ order.amount|ugx }}</button>
+        <p class="small text-muted mt-3 mb-0"><i class="bi bi-info-circle me-1"></i>Prototype: payments are simulated and no real money moves.</p>
+      </form>
+    </div>
+    <div class="col-md-5">
+      <div class="cc-card p-4 mb-3">
+        <h2 class="h6 text-uppercase text-muted">Order summary</h2>
+        <div class="d-flex justify-content-between"><span>{{ order.title }}{% if order.quantity > 1 %} × {{ order.quantity }}{% endif %}</span><span>{{ order.amount|ugx }}</span></div>
+        <div class="small text-muted">From {{ order.seller.display_shop_name }}</div>
+        <hr>
+        <div class="d-flex justify-content-between fw-bold"><span>Total</span><span>{{ order.amount|ugx }}</span></div>
+      </div>
+      <div class="cc-card-mint p-4 d-flex gap-3">
+        <span class="icon-badge sm amber"><i class="bi bi-shield-lock"></i></span>
+        <p class="small mb-0">Your money is held in <strong>escrow</strong>. The seller is only paid after you meet at <strong>{{ order.safe_zone }}</strong>, inspect the item and approve it.</p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

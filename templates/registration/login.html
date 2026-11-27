@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% load crispy_forms_tags %}
+{% block title %}Sign in{% endblock %}
+{% block content %}
+<div class="container my-5">
+  <div class="cc-card p-4 p-md-5 mx-auto auth-card">
+    <h1 class="h3 mb-2">Sign in</h1>
+    <p class="text-muted">Use your @ucu.ac.ug email address.</p>
+    <form method="post" novalidate>{% csrf_token %}
+      {{ form|crispy }}
+      <input type="hidden" name="next" value="{{ next }}">
+      <button type="submit" class="btn btn-primary w-100 mt-2">Sign in</button>
+    </form>
+    <div class="d-flex justify-content-between mt-3 small">
+      <a href="{% url 'password_reset' %}">Forgotten your password?</a>
+      <a href="{% url 'accounts:signup' %}">Create an account</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

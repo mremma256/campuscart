@@ -1,0 +1,18 @@
+{% load money %}
+<a href="{{ listing.get_absolute_url }}" class="cc-card listing-card d-block h-100 text-decoration-none text-body">
+  {% with cover=listing.cover %}{% if cover %}
+    <img src="{{ cover.image.url }}" alt="{{ listing.title }}" class="listing-thumb" loading="lazy">
+  {% else %}
+    <div class="listing-thumb-placeholder" aria-hidden="true"><i class="bi bi-{{ listing.category.icon }}"></i></div>
+  {% endif %}{% endwith %}
+  <div class="p-3">
+    <div class="d-flex justify-content-between align-items-start gap-2 mb-1">
+      <h3 class="h6 mb-0 text-body">{{ listing.title }}</h3>
+    </div>
+    <div class="price mb-2">{{ listing.price|ugx }}{% with n=listing.photos.all|length %}{% if n > 1 %}<span class="small text-muted fw-normal float-end"><i class="bi bi-images me-1"></i>{{ n }}</span>{% endif %}{% endwith %}</div>
+    <div class="d-flex flex-wrap gap-1 small">
+      <span class="badge badge-condition">{{ listing.get_condition_display }}</span>
+      <span class="text-muted ms-auto text-truncate"><i class="bi bi-shop me-1"></i>{{ listing.seller.display_shop_name }}</span>
+    </div>
+  </div>
+</a>

@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% load crispy_forms_tags money %}
+{% block title %}My profile{% endblock %}
+{% block content %}
+<div class="container my-5" style="max-width: 900px">
+  <div class="row g-4">
+    <div class="col-md-5">
+      <div class="cc-card-mint p-4 h-100">
+        <span class="avatar mb-3" style="width:56px;height:56px;font-size:1.2rem">{{ user.first_name|first|upper }}{{ user.last_name|first|upper }}</span>
+        <h1 class="h4 mb-1">{{ user.get_full_name|default:user.email }}</h1>
+        <p class="text-muted mb-3">{{ user.email }}</p>
+        {% if user.email_verified %}
+          <span class="status-pill status-ok"><i class="bi bi-patch-check me-1"></i>Verified UCU email</span>
+        {% else %}
+          <span class="status-pill status-wait"><i class="bi bi-hourglass me-1"></i>Email not confirmed yet</span>
+        {% endif %}
+        {% if user.network %}<p class="small mt-3 mb-0"><i class="bi bi-phone me-1"></i>{{ user.network_label }} mobile money: {{ user.phone|phone }}</p>{% endif %}
+        <hr>
+        {% if user.is_vendor %}
+          <p class="mb-2"><strong>{{ user.shop_name }}</strong></p>
+          <a class="btn btn-outline-primary btn-sm" href="{% url 'accounts:shop' %}">Edit shop details</a>
+        {% else %}
+          <p class="small mb-2">Have something to sell? Open a shop and list items in minutes.</p>
+          <a class="btn btn-amber btn-sm" href="{% url 'accounts:shop' %}">Open my shop</a>
+        {% endif %}
+      </div>
+    </div>
+    <div class="col-md-7">
+      <div class="cc-card p-4">
+        <h2 class="h5 mb-3">Your details</h2>
+        <form method="post" novalidate>{% csrf_token %}
+          {{ form|crispy }}
+          <button class="btn btn-primary">Save changes</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

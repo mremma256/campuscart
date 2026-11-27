@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Incoming orders{% endblock %}
+{% block content %}
+<div class="container my-4">
+  <h1 class="h3 mb-3">Incoming orders</h1>
+  <ul class="nav nav-pills flex-wrap gap-1 mb-3">
+    {% for t in tabs %}
+      <li class="nav-item"><a class="nav-link {% if t.key == tab %}active{% endif %}" href="?tab={{ t.key }}">{{ t.label }} <span class="badge {% if t.key == tab %}text-bg-light{% else %}text-bg-secondary{% endif %} ms-1">{{ t.count }}</span></a></li>
+    {% endfor %}
+  </ul>
+  {% if orders %}
+    {% with party_label="Buyer" %}{% include "orders/_order_rows.html" %}{% endwith %}
+    {% include "_pagination.html" %}
+  {% else %}
+    <div class="cc-card p-5 text-center text-muted">No orders here right now.</div>
+  {% endif %}
+</div>
+{% endblock %}

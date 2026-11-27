@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Confirm your email{% endblock %}
+{% block content %}
+<div class="container my-5">
+  <div class="cc-card p-4 p-md-5 mx-auto text-center auth-card">
+    <span class="icon-badge amber mb-3"><i class="bi bi-envelope-check"></i></span>
+    <h1 class="h3">Check your university inbox</h1>
+    <p>We've sent a confirmation link to <strong>{{ user.email }}</strong>. Open it to start buying and selling.</p>
+    <form method="post" action="{% url 'accounts:resend_verification' %}">{% csrf_token %}
+      <button class="btn btn-outline-primary">Send the link again</button>
+    </form>
+  </div>
+</div>
+{% endblock %}
